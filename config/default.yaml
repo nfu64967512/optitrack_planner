@@ -1,0 +1,83 @@
+# ============================================================
+# Indoor Trajectory Studio — 預設設定
+# 單位：公尺 / 公尺每秒 / 秒 / 度
+# ============================================================
+
+# ---- 動作捕捉有效飛行空間 (房間座標, 中心為原點) ----
+volume:
+  size_x: 5.0          # 東西向總長 (m)
+  size_y: 5.0          # 南北向總長 (m)
+  size_z: 3.0          # 垂直總高 (m, 0 = 地板)
+
+# ---- 安全邊界 (從牆/地板/天花板往內縮) ----
+margin:
+  wall: 0.5            # 水平離牆 (m)
+  floor: 0.6           # 離地板 (m) -> z 下限 = floor
+  ceiling: 0.6         # 離天花板 (m) -> z 上限 = size_z - ceiling
+
+# ---- 飛行參數 ----
+flight:
+  cruise_speed: 0.5    # 巡航速度 (m/s); 室內建議 0.3 ~ 0.8
+  max_speed: 1.0       # 安全上限 (m/s); 超過會被擋下
+  target_duration: 270 # 目標純飛行工時 (s); 需求 >=200, 目標 240~300
+  min_duration: 200    # 純飛行工時下限 (s)
+  max_duration: 300    # 純飛行工時上限 (s)
+  sample_dt: 0.05      # 軌跡時間取樣間隔 (s) -> 20 Hz, 給 CSV / GUIDED 串流
+  laps: auto           # auto = 依目標工時自動算圈數; 或給整數固定圈數
+
+# ---- 垂直高度調變 (3D 化, 給預測模型更好的測試資料) ----
+altitude:
+  mode: sine           # sine | triangle | smooth_random
+  cycles: 6            # 全程高度起伏次數 (建議 4 ~ 8)
+  amplitude: auto      # auto = 用滿安全 z 帶的一半; 或給數值 (m)
+  base: auto           # auto = z 帶中點; 或給數值 (m)
+  seed: 0              # smooth_random 用的亂數種子
+
+# ---- 機頭朝向 ----
+yaw:
+  mode: travel         # travel(朝行進方向) | fixed | spin
+  fixed_deg: 0.0       # mode=fixed 時的固定航向 (deg, 0=東/+X)
+  spin_rate: 6.0       # mode=spin 時的旋轉速率 (deg/s)
+
+# ---- .waypoints (AUTO 任務) 匯出 ----
+waypoints:
+  origin_lat: 23.701745   # 假原點緯度 (室內僅用相對位置; 預設虎科大附近)
+  origin_lon: 120.424843  # 假原點經度
+  takeoff_alt: 1.0        # 起飛高度 (m, 相對 home)
+  point_spacing: 0.25     # 航點間距 (m); 越小越平滑但點數越多 (室內 0.2~0.3 皆可)
+  use_spline: true        # 曲線(圓/8字)是否用 SPLINE 航點
+  spline_spacing_mult: 3.0 # 用 SPLINE 時間距放大倍率 (曲線可較疏, 減少點數)
+  end_action: land        # land | rtl
+  max_waypoints: 1000     # 高精度版超過此數則警告 (現代 Pixhawk 可數千; 舊板請調小)
+  fc_budget: 650          # 精簡(上飛控)版的「總任務項」上限, 保證寫得進飛控
+
+# ---- GUIDED 即時串流 ----
+guided:
+  connection: "tcp:127.0.0.1:5760"  # SITL; 實機可用 udp:0.0.0.0:14550 或 COMx
+  takeoff_alt: 1.0        # 起飛高度 (m)
+  send_yaw: true          # 是否一併送 yaw 設點
+  send_velocity: true     # 是否送速度前饋 (較平滑)
+
+# ---- 介面 ----
+ui:
+  preview_dpi: 130   # 中央 3D 預覽渲染解析度 (DPI); 高解析螢幕可調 140~170 更清晰
+
+# ---- 各 pattern 形狀微調 (fill = 佔可用盒的比例, 1.0=用滿) ----
+patterns:
+  circle:
+    radius_fill: 1.0
+    samples: 720
+  figure_eight:
+    width_fill: 1.0
+    height_fill: 1.0
+    samples: 960
+  rectangle:
+    width_fill: 1.0
+    height_fill: 1.0
+  reciprocate:
+    length_fill: 1.0
+    lane_offset_fill: 0.0   # 0=兩點一線往返(去回同線); >0 才錯開成兩條平行線(矩形迴圈)
+  zigzag:
+    width_fill: 1.0
+    height_fill: 1.0
+    teeth: 6                 # 鋸齒對角線段數
